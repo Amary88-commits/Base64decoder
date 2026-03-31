@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Декодер логина и пароля Base64</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(145deg, #f5f7fc 0%, #e9eef4 100%);
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .card {
+            max-width: 1400px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 2rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.05);
+            backdrop-filter: blur(2px);
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+
+        .header {
+            background: rgb(39, 107, 246);
+            color: white;
+            padding: 1.2rem 2rem;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-weight: 600;
+            font-size: 1.7rem;
+            letter-spacing: -0.3px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header p {
+            margin: 0.5rem 0 0;
+            opacity: 0.8;
+            font-size: 0.9rem;
+        }
+
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            padding: 2rem;
+        }
+
+        .panel {
+            flex: 1;
+            min-width: 280px;
+            background: #ffffff;
+            border-radius: 1.5rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+        }
+
+        .panel-title {
+            font-weight: 600;
+            font-size: 1.2rem;
+            padding: 1rem 1.5rem;
+            background: #f8fafd;
+            border-bottom: 2px solid #e2e8f0;
+            border-radius: 1.5rem 1.5rem 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .panel-title span:first-child {
+            color: #0f172a;
+        }
+
+        .badge {
+            background: #dee4ee;
+            padding: 0.2rem 0.8rem;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: #1e2a3e;
+        }
+
+        .input-area, .output-area {
+            padding: 1.2rem 1.5rem;
+            flex: 1;
+        }
+
+        textarea {
+            width: 100%;
+            height: 280px;
+            padding: 1rem;
+            font-family: 'Fira Code', 'Cascadia Code', monospace;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            border: 1px solid #cbd5e1;
+            border-radius: 1rem;
+            background: #fefefe;
+            resize: vertical;
+            transition: 0.2s;
+            outline: none;
+        }
+
+        textarea:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+        }
+
+        .result-block {
+            background: #f1f5f9;
+            border-radius: 1rem;
+            padding: 0.8rem 1.2rem;
+            margin-bottom: 1.2rem;
+            border-left: 5px solid;
+            word-break: break-all;
+        }
+
+        .result-login {
+            border-left-color: #276bf6;
+        }
+
+        .result-password {
+            border-left-color: #276bf6;
+        }
+
+        .result-label {
+            font-weight: 700;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #334155;
+            margin-bottom: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .result-value {
+            font-family: 'Fira Code', monospace;
+            font-size: 1rem;
+            font-weight: 500;
+            color: #0f172a;
+            background: white;
+            padding: 0.6rem 1rem;
+            border-radius: 0.8rem;
+            margin-top: 6px;
+            word-break: break-all;
+            border: 1px solid #e2e8f0;
+        }
+
+        button.copy-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 0.75rem;
+            background: #276bf6;
+            padding: 0.2rem 0.7rem;
+            border-radius: 30px;
+            color: white;
+            font-weight: 500;
+            transition: 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        button.copy-btn:hover {
+            background: #cbdffc;
+            transform: scale(0.96);
+        }
+
+        .empty-placeholder {
+            color: #94a3b8;
+            font-style: italic;
+            padding: 1rem 0;
+            text-align: center;
+            font-size: 0.85rem;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            border: none;
+            font-weight: 500;
+            background: #eef2ff;
+            color: #1e3a8a;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.8rem;
+        }
+
+        .btn-primary {
+            background: rgb(39, 107, 246);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: rgb(25, 85, 200);
+        }
+
+        .btn:hover {
+            filter: brightness(0.96);
+            transform: translateY(-1px);
+        }
+
+        .footer-note {
+            background: #f9fafb;
+            padding: 0.8rem 2rem;
+            font-size: 0.75rem;
+            color: #475569;
+            border-top: 1px solid #e2e8f0;
+            text-align: center;
+        }
+
+        @media (max-width: 760px) {
+            .container {
+                flex-direction: column;
+                padding: 1.2rem;
+            }
+            .panel-title {
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="header">
+        <h1>
+            <span>🔓</span> Base64 декодер: логин / пароль
+        </h1>
+        <p style="background: rgba(39,107,246,1); padding: 0.5rem 0.8rem; border-radius: 30px; font-weight: bold; font-size: 1rem; display: inline-block; width: auto; margin-top: 0.8rem;">
+            🔍 Вставьте текст из письма в окно ввода. Система автоматически найдёт строки "Логин:" и "Пароль:", декодирует значения из Base64 и покажет результат. Весь остальной текст игнорируется.
+        </p>
+    </div>
+    <div class="container">
+        <!-- Панель ввода (окно 1) -->
+        <div class="panel">
+            <div class="panel-title">
+                <span>📋 Окно ввода </span>
+                <span class="badge">Поддерживает любой текст</span>
+            </div>
+            <div class="input-area">
+                <textarea id="inputText" placeholder='Вставьте текст из письма, полученного от банка. Нажмите на кнопку "Декодировать логин и пароль".
+
+Пример данных:
+
+Ваши временные данные для доступа в личный кабинет:
+Логин: ZEcxPTl5NV8m
+Пароль: WSEmVjFRaXcrNg==
+'></textarea>
+                <div class="action-buttons">
+                    <button id="clearBtn" class="btn">🗑 Очистить всё</button>
+                    <button id="decodeBtn" class="btn btn-primary">▶ Декодировать логин и пароль</button>
+                </div>
+                <div style="font-size: 0.7rem; color: #5b6e8c; margin-top: 12px;">
+                    💡 Подсказка: поиск ищет строки, начинающиеся с "Логин:" и "Пароль:" (регистр не важен), 
+                    после двоеточия извлекает base64-строку. Всё остальное игнорируется.
+                </div>
+            </div>
+        </div>
+
+        <!-- Панель вывода (окно 2) с результатами логин/пароль и копированием -->
+        <div class="panel">
+            <div class="panel-title">
+                <span>🔑 Расшифрованные данные</span>
+                <span class="badge">Копируйте одним кликом</span>
+            </div>
+            <div class="output-area" id="outputArea">
+                <div class="result-block result-login" id="loginBlock">
+                    <div class="result-label">
+                        <span>🔐 ЛОГИН (расшифрованный)</span>
+                        <button class="copy-btn" id="copyLoginBtn" data-copy-type="login">📋 Копировать логин</button>
+                    </div>
+                    <div class="result-value" id="decodedLoginValue">— не определён —</div>
+                </div>
+                <div class="result-block result-password" id="passwordBlock">
+                    <div class="result-label">
+                        <span>🔑 ПАРОЛЬ (расшифрованный)</span>
+                        <button class="copy-btn" id="copyPasswordBtn" data-copy-type="password">📋 Копировать пароль</button>
+                    </div>
+                    <div class="result-value" id="decodedPasswordValue">— не определён —</div>
+                </div>
+                <div id="infoMessage" style="font-size:0.75rem; color:#6c757d; margin-top: 0.8rem; text-align:center;"></div>
+            </div>
+        </div>
+    </div>
+    <div class="footer-note">
+        ⚡ Алгоритм ищет в тексте метки «Логин:» и «Пароль:», извлекает следующие за ними строки (до конца строки), 
+        декодирует из Base64. При ошибке декодирования показывается сообщение. Остальной текст игнорируется.
+    </div>
+</div>
+
+<script>
+    (function() {
+        // DOM элементы
+        const inputTextarea = document.getElementById('inputText');
+        const decodeBtn = document.getElementById('decodeBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const decodedLoginSpan = document.getElementById('decodedLoginValue');
+        const decodedPasswordSpan = document.getElementById('decodedPasswordValue');
+        const copyLoginBtn = document.getElementById('copyLoginBtn');
+        const copyPasswordBtn = document.getElementById('copyPasswordBtn');
+        const infoMessageDiv = document.getElementById('infoMessage');
+
+        // Вспомогательная функция: безопасное декодирование Base64
+        // Поддерживает стандартный Base64 (RFC 4648), корректно работает с юникодом через TextDecoder
+        function decodeBase64ToUTF8(base64Str) {
+            // Убираем пробелы и лишние символы вокруг
+            let cleaned = base64Str.trim();
+            if (cleaned === "") {
+                return { success: false, error: "Пустая строка" };
+            }
+            try {
+                // atob работает только с латиницей, но для корректного преобразования в строку юникода:
+                // сначала декодируем бинарные данные, затем через TextDecoder
+                const binaryString = atob(cleaned);
+                // Преобразуем бинарную строку в Uint8Array
+                const bytes = new Uint8Array(binaryString.length);
+                for (let i = 0; i < binaryString.length; i++) {
+                    bytes[i] = binaryString.charCodeAt(i);
+                }
+                // Декодируем UTF-8
+                const decodedText = new TextDecoder('utf-8').decode(bytes);
+                return { success: true, data: decodedText };
+            } catch (e) {
+                console.warn("Base64 decode error:", e);
+                return { success: false, error: "Некорректный Base64 формат" };
+            }
+        }
+
+        // Основная функция: извлечь логин и пароль из любого текста, используя ключевые слова "Логин:" и "Пароль:"
+        function extractAndDecodeCredentials(rawText) {
+            if (!rawText || rawText.trim() === "") {
+                return { login: null, password: null, loginError: null, passwordError: null };
+            }
+
+            // Разбиваем текст на строки (удобнее искать построчно, но значения могут быть не обязательно в начале строки)
+            // Лучше искать по шаблону с учётом позиции: найти подстроки "Логин:" и "Пароль:" во всём тексте,
+            // затем извлечь содержимое до конца строки или до разделителя. Поддержим оба варианта.
+            // Более надёжно: найти индекс метки, затем взять текст от конца метки до конца строки (\n или \r или конец строки).
+            
+            let loginRaw = null;
+            let passwordRaw = null;
+            
+            // Ищем вхождения независимо от регистра (используем флаг i)
+            const loginRegex = /Логин:\s*/i;
+            const passwordRegex = /Пароль:\s*/i;
+            
+            let loginMatchIndex = -1;
+            let passwordMatchIndex = -1;
+            
+            // Поиск "Логин:"
+            const loginMatchObj = loginRegex.exec(rawText);
+            if (loginMatchObj) {
+                loginMatchIndex = loginMatchObj.index + loginMatchObj[0].length;
+                // извлекаем до конца строки (до \n, \r или конца строки)
+                let endOfLine = rawText.indexOf('\n', loginMatchIndex);
+                if (endOfLine === -1) endOfLine = rawText.indexOf('\r', loginMatchIndex);
+                if (endOfLine === -1) endOfLine = rawText.length;
+                let potentialLoginBase64 = rawText.substring(loginMatchIndex, endOfLine).trim();
+                // дополнительно очищаем: если есть лишние пробелы и непечатные символы
+                potentialLoginBase64 = potentialLoginBase64.split(/\s/)[0]; // берем первое слово (вдруг есть комментарии)
+                loginRaw = potentialLoginBase64;
+            }
+            
+            // Поиск "Пароль:"
+            const passMatchObj = passwordRegex.exec(rawText);
+            if (passMatchObj) {
+                passwordMatchIndex = passMatchObj.index + passMatchObj[0].length;
+                let endOfLine = rawText.indexOf('\n', passwordMatchIndex);
+                if (endOfLine === -1) endOfLine = rawText.indexOf('\r', passwordMatchIndex);
+                if (endOfLine === -1) endOfLine = rawText.length;
+                let potentialPassBase64 = rawText.substring(passwordMatchIndex, endOfLine).trim();
+                potentialPassBase64 = potentialPassBase64.split(/\s/)[0];
+                passwordRaw = potentialPassBase64;
+            }
+            
+            let loginDecoded = null;
+            let loginError = null;
+            let passwordDecoded = null;
+            let passwordError = null;
+            
+            if (loginRaw) {
+                const decodeResult = decodeBase64ToUTF8(loginRaw);
+                if (decodeResult.success) {
+                    loginDecoded = decodeResult.data;
+                } else {
+                    loginError = decodeResult.error;
+                }
+            } else {
+                loginError = "Не найден логин (метка 'Логин:')";
+            }
+            
+            if (passwordRaw) {
+                const decodeResult = decodeBase64ToUTF8(passwordRaw);
+                if (decodeResult.success) {
+                    passwordDecoded = decodeResult.data;
+                } else {
+                    passwordError = decodeResult.error;
+                }
+            } else {
+                passwordError = "Не найден пароль (метка 'Пароль:')";
+            }
+            
+            return {
+                login: loginDecoded,
+                password: passwordDecoded,
+                loginRaw: loginRaw,
+                passwordRaw: passwordRaw,
+                loginError: loginError,
+                passwordError: passwordError
+            };
+        }
+        
+        // Обновление UI на основе распарсенных данных
+        function updateUI(creds) {
+            // Обновляем логин
+            if (creds.login !== null && creds.login !== undefined) {
+                decodedLoginSpan.innerHTML = escapeHtml(creds.login);
+                decodedLoginSpan.style.color = "#0f172a";
+                // добавляем "зеленый" индикатор успеха в блоке
+                const loginBlock = document.getElementById('loginBlock');
+                loginBlock.style.borderLeftColor = "#276bf6";
+                // убираем любые дополнительные сообщения об ошибке, если были внутри
+            } else {
+                let errorMsg = creds.loginError || "Не удалось декодировать логин";
+                decodedLoginSpan.innerHTML = `<span style="color:#b91c1c;">⚠️ ${escapeHtml(errorMsg)}</span>`;
+                decodedLoginSpan.style.color = "#b91c1c";
+                const loginBlock = document.getElementById('loginBlock');
+                loginBlock.style.borderLeftColor = "#f87171";
+            }
+            
+            // Обновляем пароль
+            if (creds.password !== null && creds.password !== undefined) {
+                decodedPasswordSpan.innerHTML = escapeHtml(creds.password);
+                decodedPasswordSpan.style.color = "#0f172a";
+                const passBlock = document.getElementById('passwordBlock');
+                passBlock.style.borderLeftColor = "#276bf6";
+            } else {
+                let errorMsg = creds.passwordError || "Не удалось декодировать пароль";
+                decodedPasswordSpan.innerHTML = `<span style="color:#b91c1c;">⚠️ ${escapeHtml(errorMsg)}</span>`;
+                decodedPasswordSpan.style.color = "#b91c1c";
+                const passBlock = document.getElementById('passwordBlock');
+                passBlock.style.borderLeftColor = "#f87171";
+            }
+            
+            // Дополнительная информационная строка: показать, какие исходные base64 найдены
+            let infoText = "";
+            if (creds.loginRaw) infoText += `🔹 Найден login-base64: "${truncate(creds.loginRaw, 35)}". `;
+            else infoText += `🔸 Логин не обнаружен. `;
+            if (creds.passwordRaw) infoText += `🔹 Найден password-base64: "${truncate(creds.passwordRaw, 35)}".`;
+            else infoText += `🔸 Пароль не обнаружен.`;
+            infoMessageDiv.innerHTML = infoText;
+        }
+        
+        // вспомогательный truncate
+        function truncate(str, maxLen) {
+            if (!str) return "";
+            if (str.length <= maxLen) return str;
+            return str.slice(0, maxLen) + "...";
+        }
+        
+        // простейшая защита от XSS
+        function escapeHtml(str) {
+            if (!str) return "";
+            return str.replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+                return c;
+            });
+        }
+        
+        // Главная функция декодирования из текущего текста
+        function performDecoding() {
+            const rawText = inputTextarea.value;
+            if (!rawText.trim()) {
+                // Если пусто, показываем пустые состояния
+                decodedLoginSpan.innerHTML = "— не определён —";
+                decodedPasswordSpan.innerHTML = "— не определён —";
+                const loginBlock = document.getElementById('loginBlock');
+                const passBlock = document.getElementById('passwordBlock');
+                loginBlock.style.borderLeftColor = "#276bf6";
+                passBlock.style.borderLeftColor = "#276bf6";
+                decodedLoginSpan.style.color = "#0f172a";
+                decodedPasswordSpan.style.color = "#0f172a";
+                infoMessageDiv.innerHTML = "⏳ Введите текст, содержащий 'Логин:' и 'Пароль:' с base64 значениями.";
+                return;
+            }
+            const credentials = extractAndDecodeCredentials(rawText);
+            updateUI(credentials);
+        }
+        
+        // Копирование в буфер обмена (с поддержкой fallback)
+        async function copyToClipboard(text, typeLabel) {
+            if (!text || text === "— не определён —" || (typeof text === 'string' && text.includes("⚠️"))) {
+                // Показываем временное сообщение, что копировать нечего
+                const msg = typeLabel === 'login' ? 'Логин не определён или ошибочный' : 'Пароль не определён или ошибочный';
+                showToast(msg, 'error');
+                return;
+            }
+            try {
+                await navigator.clipboard.writeText(text);
+                showToast(`${typeLabel === 'login' ? 'Логин' : 'Пароль'} скопирован!`, 'success');
+            } catch (err) {
+                console.error('Ошибка копирования: ', err);
+                // fallback
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                document.body.appendChild(textarea);
+                textarea.select();
+                const success = document.execCommand('copy');
+                document.body.removeChild(textarea);
+                if (success) {
+                    showToast(`${typeLabel === 'login' ? 'Логин' : 'Пароль'} скопирован (fallback)`, 'success');
+                } else {
+                    showToast('Не удалось скопировать', 'error');
+                }
+            }
+        }
+        
+        // простой тост-уведомление (ненавязчивое)
+        let toastTimeout = null;
+        function showToast(message, type = 'info') {
+            let toastEl = document.getElementById('dynamicToast');
+            if (!toastEl) {
+                toastEl = document.createElement('div');
+                toastEl.id = 'dynamicToast';
+                toastEl.style.position = 'fixed';
+                toastEl.style.bottom = '20px';
+                toastEl.style.left = '50%';
+                toastEl.style.transform = 'translateX(-50%)';
+                toastEl.style.backgroundColor = '#1f2937';
+                toastEl.style.color = 'white';
+                toastEl.style.padding = '10px 18px';
+                toastEl.style.borderRadius = '40px';
+                toastEl.style.fontSize = '0.85rem';
+                toastEl.style.fontWeight = '500';
+                toastEl.style.zIndex = '9999';
+                toastEl.style.boxShadow = '0 4px 12px rgba(0,0,0,0.2)';
+                toastEl.style.backdropFilter = 'blur(8px)';
+                toastEl.style.fontFamily = 'system-ui, sans-serif';
+                document.body.appendChild(toastEl);
+            }
+            if (toastTimeout) clearTimeout(toastTimeout);
+            let bgColor = '#2c3e50';
+            if (type === 'success') bgColor = '#276bf6';
+            if (type === 'error') bgColor = '#ef4444';
+            toastEl.style.backgroundColor = bgColor;
+            toastEl.textContent = message;
+            toastEl.style.opacity = '1';
+            toastTimeout = setTimeout(() => {
+                toastEl.style.opacity = '0';
+                setTimeout(() => {
+                    if (toastEl.parentNode) toastEl.style.display = 'none';
+                    else return;
+                    toastEl.style.display = 'block';
+                }, 200);
+            }, 2000);
+            toastEl.style.display = 'block';
+        }
+        
+        // Обработчики кнопок копирования
+        copyLoginBtn.addEventListener('click', () => {
+            let loginText = "";
+            const loginDiv = document.getElementById('decodedLoginValue');
+            const rawLogin = loginDiv.innerText.trim();
+            // Проверим, не содержит ли он сообщение об ошибке (начинается с ⚠️)
+            if (rawLogin && !rawLogin.includes("⚠️") && rawLogin !== "— не определён —") {
+                loginText = rawLogin;
+            } else {
+                // попробуем из последних вычисленных данных? 
+                const currentRaw = inputTextarea.value;
+                if (currentRaw) {
+                    const creds = extractAndDecodeCredentials(currentRaw);
+                    if (creds.login) loginText = creds.login;
+                }
+            }
+            if (loginText) copyToClipboard(loginText, 'login');
+            else showToast('Нет корректного логина для копирования', 'error');
+        });
+        
+        copyPasswordBtn.addEventListener('click', () => {
+            let passText = "";
+            const passDiv = document.getElementById('decodedPasswordValue');
+            const rawPass = passDiv.innerText.trim();
+            if (rawPass && !rawPass.includes("⚠️") && rawPass !== "— не определён —") {
+                passText = rawPass;
+            } else {
+                const currentRaw = inputTextarea.value;
+                if (currentRaw) {
+                    const creds = extractAndDecodeCredentials(currentRaw);
+                    if (creds.password) passText = creds.password;
+                }
+            }
+            if (passText) copyToClipboard(passText, 'password');
+            else showToast('Нет корректного пароля для копирования', 'error');
+        });
+        
+        // Кнопка декодирования
+        decodeBtn.addEventListener('click', () => {
+            performDecoding();
+        });
+        
+        // Кнопка очистки
+        clearBtn.addEventListener('click', () => {
+            inputTextarea.value = '';
+            decodedLoginSpan.innerHTML = '— не определён —';
+            decodedPasswordSpan.innerHTML = '— не определён —';
+            const loginBlock = document.getElementById('loginBlock');
+            const passBlock = document.getElementById('passwordBlock');
+            loginBlock.style.borderLeftColor = "#276bf6";
+            passBlock.style.borderLeftColor = "#276bf6";
+            decodedLoginSpan.style.color = "#0f172a";
+            decodedPasswordSpan.style.color = "#0f172a";
+            infoMessageDiv.innerHTML = 'Очищено. Вставьте текст с метками "Логин:" и "Пароль:"';
+        });
+        
+        // Для удобства: автоматически декодировать при вставке? Можно добавить "горячее" обновление, но лучше вручную
+        // По желанию пользователь нажимает кнопку. Также можно добавить автоматическое срабатывание по Ctrl+Enter, но необязательно.
+        // Добавим небольшую автоподсказку: при ручной вставке пользователь может кликнуть декодировать.
+        // Пример данных по умолчанию заполним, чтобы показать работоспособность (как в примере)
+        //const defaultDemo = "Данные для примера:\n\nВаши временные данные для доступа в личный кабинет:\nЛогин: ZEcxPTl5NV8m\nПароль: WSEmVjFRaXcrNg==\n\nДополнительный текст: игнорируется.\n";
+        //inputTextarea.value = defaultDemo;
+        // выполняем первичное декодирование
+        //performDecoding();
+    })();
+</script>
+</body>
+</html>
